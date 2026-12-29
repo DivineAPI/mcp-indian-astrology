@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.17.1] - 2026-12-29
+
+### Fixed
+
+**`divine_get_horoscope_chart` and `divine_get_matching_horoscope_chart` now return the Sun, Moon and cuspal charts.** The two endpoints compare `chart_id` letter by letter: `SUN` and `MOON` must be upper case, `chalit` and `cuspal` lower case. The tools always sent `sun`, `moon` and `CUSPAL`, whatever the caller wrote, so these three charts failed with "Please enter valid chart id." Both tools now share one helper, `_resolve_chart_id`, that returns the accepted spelling, so callers can write any chart id in upper or lower case. The unused `VALID_CHART_IDS` set, which had `sun` and `moon` in the wrong spelling, is gone.
+
+Verified live 2026-12-29: all 24 ids of `/horoscope-chart` and all 20 of `/matching/horoscope-chart` return a chart, the same one the API returns when asked directly. The charts that worked before return the same data as in 2.17.0. Tool count unchanged at 137.
+
+### Added
+
+`tests/test_chart_ids.py`, the first test in this repo. It covers both copies of `server.py`. It needs the installed packages, but no network and no API key: `python -m unittest discover tests`.
+
 ## [2.17.0] - 2026-11-20
 
 ### Added
