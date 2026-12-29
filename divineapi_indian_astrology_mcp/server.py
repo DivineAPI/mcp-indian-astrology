@@ -260,11 +260,9 @@ def _get_credentials(ctx: Context | None = None) -> tuple[str, str]:
 
 VALID_GENDERS = {"male", "female"}
 
-VALID_CHART_IDS = {
-    "D1", "D2", "D3", "D4", "D5", "D7", "D8", "D9", "D10",
-    "D12", "D16", "D20", "D24", "D27", "D30", "D40", "D45",
-    "D60", "chalit", "sun", "moon",
-}
+# The horoscope-chart endpoints compare chart_id letter by letter. Every id is upper case
+# (D1 to D60, SUN, MOON) except these two (verified live 2026-12-29).
+LOWERCASE_CHART_IDS = {"chalit", "cuspal"}
 
 VALID_HINDU_MONTHS = {
     "margashirsha", "pausha", "magha", "phalguna", "chaitra",
@@ -850,6 +848,12 @@ def _apply_weekday(payload: dict, weekday: str | None) -> None:
         payload["weekday"] = wd
 
 
+def _resolve_chart_id(chart_id: str) -> str:
+    """Return chart_id in the spelling the horoscope-chart endpoints accept; callers may use any case."""
+    lower = chart_id.lower()
+    return lower if lower in LOWERCASE_CHART_IDS else chart_id.upper()
+
+
 def _apply_chart_style(
     payload: dict,
     chart_type: str | None = None,
@@ -1144,7 +1148,6 @@ async def divine_get_horoscope_chart(
     D9 (Navamsha), D10 (Dashamsha), chalit, sun, moon, and more.
     Optional styling: chart_type (north/south), hex colors, show_* toggles.
     """
-    chart_id_upper = chart_id.upper() if chart_id.lower() not in ("chalit", "sun", "moon") else chart_id.lower()
     api_key, auth_token = _get_credentials(ctx)
     payload = _kundli_params_payload(**{
         "full_name": full_name, "day": day, "month": month, "year": year,
@@ -1155,7 +1158,7 @@ async def divine_get_horoscope_chart(
                              sign_color, show_planet_degree, show_planet_retro, show_modern_planets)
     if err:
         return err
-    return await _call_divine_api(f"/indian-api/v1/horoscope-chart/{chart_id_upper}", payload, api_key=api_key, auth_token=auth_token)
+    return await _call_divine_api(f"/indian-api/v1/horoscope-chart/{_resolve_chart_id(chart_id)}", payload, api_key=api_key, auth_token=auth_token)
 
 
 @mcp.tool(name="divine_get_bhava_kundli", annotations=TOOL_ANNOTATIONS)
@@ -2323,7 +2326,6 @@ async def divine_get_matching_horoscope_chart(
     Returns charts for both P1 and P2 for the specified divisional chart
     type, enabling visual comparison of birth charts.
     """
-    chart_id_upper = chart_id.upper() if chart_id.lower() not in ("chalit", "sun", "moon") else chart_id.lower()
     payload = {
         "p1_full_name": p1_full_name, "p1_day": p1_day, "p1_month": p1_month,
         "p1_year": p1_year, "p1_hour": p1_hour, "p1_min": p1_min,
@@ -2336,7 +2338,7 @@ async def divine_get_matching_horoscope_chart(
         "lan": lan,
     }
     api_key, auth_token = _get_credentials(ctx)
-    return await _call_divine_api(f"/indian-api/v1/matching/horoscope-chart/{chart_id_upper}", payload, api_key=api_key, auth_token=auth_token)
+    return await _call_divine_api(f"/indian-api/v1/matching/horoscope-chart/{_resolve_chart_id(chart_id)}", payload, api_key=api_key, auth_token=auth_token)
 
 
 @mcp.tool(name="divine_get_matching_vimshottari_dasha", annotations=TOOL_ANNOTATIONS)
